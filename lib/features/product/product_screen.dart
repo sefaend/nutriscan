@@ -10,15 +10,47 @@ import 'widgets/nutrition_table.dart';
 import 'widgets/product_header.dart';
 import 'widgets/product_style.dart';
 import 'widgets/section_card.dart';
+import 'widgets/fade_slide_in.dart';
+import 'widgets/highlighted_text.dart';
 
 // ---------------------------------------------------------------------------
 // Veri: Firebase'e sadece repository'ler dokunur, burada onları çağırıyoruz.
 // ---------------------------------------------------------------------------
 
-/// Barkoddan ürün (veritabanında yoksa null).
-final _productProvider = FutureProvider.family<Product?, String>(
-  (ref, barcode) => ref.watch(productRepositoryProvider).getByBarcode(barcode),
-);
+/// Scanner'dan gelen barkodun veri setinde olabilecek yazılışları.
+/// İlk eleman her zaman okunan barkodun kendisi.
+List<String> _barcodeCandidates(String raw) {
+  final code = raw.replaceAll(RegExp(r'\D'), ''); // sadece rakamlar
+  if (code.isEmpty) return [raw.trim()];
+
+  final stripped = code.replaceFirst(
+    RegExp(r'^0+'),
+    '',
+  ); // baştaki sıfırları at
+  final result = <String>{code};
+
+  if (stripped.isNotEmpty) {
+    result.add(stripped);
+    // EAN-8, UPC-A (12), EAN-13 (13), GTIN-14 uzunluklarına sıfırla tamamla
+    for (final len in const [8, 12, 13, 14]) {
+      if (stripped.length <= len) result.add(stripped.padLeft(len, '0'));
+    }
+  }
+  return result.toList();
+}
+
+/// Barkoddan ürün (hiçbir yazılışta yoksa null).
+final _productProvider = FutureProvider.family<Product?, String>((
+  ref,
+  barcode,
+) async {
+  final repo = ref.watch(productRepositoryProvider);
+  for (final candidate in _barcodeCandidates(barcode)) {
+    final product = await repo.getByBarcode(candidate);
+    if (product != null) return product;
+  }
+  return null;
+});
 
 /// Kullanıcının seçtiği alerjenler (giriş yoksa boş liste).
 final _allergensProvider = StreamProvider<List<String>>((ref) {
@@ -97,40 +129,59 @@ class _ProductBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final conflicts = product.conflictingWith(myAllergens);
     final mine = myAllergens.map((e) => e.trim().toLowerCase()).toSet();
+    final conflicts = product.conflictingWith(myAllergens);
+
+    // Serbest yazılan ("Other") alerjenleri içindekiler metninde de ara.
+    final lowerIng = product.ingredients.toLowerCase();
+    final ingredientHits = myAllergens.where((a) {
+      final k = a.trim().toLowerCase();
+      return k.length >= 3 && lowerIng.contains(k) && !conflicts.contains(a);
+    }).toList();
+    final allConflicts = [...conflicts, ...ingredientHits];
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
       children: [
-        ProductHeader(product: product),
+        FadeSlideIn(child: ProductHeader(product: product)),
         if (myAllergens.isNotEmpty) ...[
           const SizedBox(height: 16),
-          AllergenBanner(conflicts: conflicts),
+          FadeSlideIn(
+            delay: const Duration(milliseconds: 100),
+            child: AllergenBanner(conflicts: allConflicts),
+          ),
         ],
         const SizedBox(height: 20),
-        SectionCard(
-          title: 'Alerjenler',
-          child: ProductAllergens(product: product, mine: mine),
-        ),
-        const SizedBox(height: 16),
-        SectionCard(
-          title: 'İçindekiler',
-          child: Text(
-            product.ingredients.isEmpty
-                ? 'İçerik bilgisi bulunamadı.'
-                : product.ingredients,
-            style: const TextStyle(
-              fontSize: 14,
-              height: 1.5,
-              color: ProductColors.textSecondary,
-            ),
+        FadeSlideIn(
+          delay: const Duration(milliseconds: 200),
+          child: SectionCard(
+            title: 'Alerjenler',
+            child: ProductAllergens(product: product, mine: mine),
           ),
         ),
         const SizedBox(height: 16),
-        SectionCard(
-          title: 'Besin Değerleri (100 g)',
-          child: NutritionTable(product),
+        FadeSlideIn(
+          delay: const Duration(milliseconds: 300),
+          child: SectionCard(
+            title: 'İçindekiler',
+            child: product.ingredients.isEmpty
+                ? const Text(
+                    'İçerik bilgisi bulunamadı.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: ProductColors.textSecondary,
+                    ),
+                  )
+                : HighlightedText(text: product.ingredients, terms: mine),
+          ),
+        ),
+        const SizedBox(height: 16),
+        FadeSlideIn(
+          delay: const Duration(milliseconds: 400),
+          child: SectionCard(
+            title: 'Besin Değerleri (100 g)',
+            child: NutritionTable(product),
+          ),
         ),
       ],
     );
