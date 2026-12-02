@@ -45,8 +45,31 @@ final router = GoRouter(
     GoRoute(
       parentNavigatorKey: _rooterKey,
       path: AppRoutes.product,
-      builder: (context, state) =>
-          ProductScreen(barcode: state.pathParameters['barcode']!),
+      // Tam sayfa yerine şeffaf "pop-up" sayfa: arkadaki ekran görünür kalır.
+      pageBuilder: (context, state) => CustomTransitionPage<void>(
+        key: state.pageKey,
+        opaque: false,
+        barrierDismissible: true,
+        barrierColor: Colors.black54,
+        barrierLabel: 'Kapat',
+        transitionDuration: const Duration(milliseconds: 250),
+        reverseTransitionDuration: const Duration(milliseconds: 200),
+        child: ProductScreen(barcode: state.pathParameters['barcode']!),
+        transitionsBuilder: (context, animation, secondaryAnimation, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+            reverseCurve: Curves.easeIn,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: ScaleTransition(
+              scale: Tween<double>(begin: 0.92, end: 1.0).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
     ),
     StatefulShellRoute(
       builder: (context, state, navigationShell) =>

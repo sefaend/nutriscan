@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../data/models/product.dart';
 import '../../data/repositories/auth_repository.dart';
@@ -60,10 +61,11 @@ final _allergensProvider = StreamProvider<List<String>>((ref) {
 });
 
 // ---------------------------------------------------------------------------
-// Ekran
+// Ekran (pop-up)
 // ---------------------------------------------------------------------------
 
 /// Router `/product/:barcode` adresinden barkodu ayıklayıp buraya verir.
+/// Şeffaf bir sayfa olarak açılır, bu yüzden ekranın ortasında kart gibi durur.
 class ProductScreen extends ConsumerStatefulWidget {
   const ProductScreen({super.key, required this.barcode});
 
@@ -94,28 +96,68 @@ class _ProductScreenState extends ConsumerState<ProductScreen> {
     final barcode = widget.barcode;
     final product = ref.watch(_productProvider(barcode));
     final myAllergens = ref.watch(_allergensProvider).value ?? const <String>[];
+    final maxHeight = MediaQuery.sizeOf(context).height * 0.8;
 
-    return Scaffold(
-      backgroundColor: ProductColors.bg,
-      appBar: AppBar(
-        title: const Text('Ürün'),
-        backgroundColor: ProductColors.bg,
-        foregroundColor: ProductColors.textPrimary,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-      ),
-      body: product.when(
-        loading: () => const Center(
-          child: CircularProgressIndicator(color: ProductColors.primary),
+    return SafeArea(
+      child: Center(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: 480, maxHeight: maxHeight),
+            child: Material(
+              color: ProductColors.bg,
+              borderRadius: BorderRadius.circular(28),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                children: [
+                  product.when(
+                    loading: () => const SizedBox(
+                      height: 220,
+                      width: double.infinity,
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: ProductColors.primary,
+                        ),
+                      ),
+                    ),
+                    error: (_, __) => _Message(
+                      text: 'Ürün yüklenemedi.',
+                      actionLabel: 'Tekrar dene',
+                      onAction: () => ref.invalidate(_productProvider(barcode)),
+                    ),
+                    data: (p) => p == null
+                        ? _Message(
+                            text: 'Bu ürün ($barcode) veritabanında bulunamadı.',
+                          )
+                        : _ProductBody(product: p, myAllergens: myAllergens),
+                  ),
+                  // Sağ üstte kapatma butonu
+                  Positioned(
+                    top: 10,
+                    right: 10,
+                    child: Material(
+                      color: Colors.white,
+                      shape: const CircleBorder(),
+                      elevation: 2,
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: () => context.pop(),
+                        child: const Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Icon(
+                            Icons.close,
+                            size: 22,
+                            color: ProductColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
-        error: (_, __) => _Message(
-          text: 'Ürün yüklenemedi.',
-          actionLabel: 'Tekrar dene',
-          onAction: () => ref.invalidate(_productProvider(barcode)),
-        ),
-        data: (p) => p == null
-            ? _Message(text: 'Bu ürün ($barcode) veritabanında bulunamadı.')
-            : _ProductBody(product: p, myAllergens: myAllergens),
       ),
     );
   }
@@ -141,7 +183,9 @@ class _ProductBody extends StatelessWidget {
     final allConflicts = [...conflicts, ...ingredientHits];
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
+      // İçerik kısaysa kart da kısa olsun, uzunsa kendi içinde kaysın.
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
       children: [
         FadeSlideIn(child: ProductHeader(product: product)),
         if (myAllergens.isNotEmpty) ...[
@@ -198,9 +242,11 @@ class _Message extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
+    // Center kullanmıyoruz: pop-up içinde Center tüm yüksekliğe yayılırdı.
+    return SizedBox(
+      width: double.infinity,
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.fromLTRB(24, 56, 24, 32),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
