@@ -80,6 +80,23 @@ class _SignupScreenState extends State<SignupScreen> {
     }
   }
 
+  Future<void> _handleGoogleSignIn() async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+
+    try {
+      final cred = await _authService.signInWithGoogle();
+      if (cred != null && mounted) {
+        _showSnack('Signed in with Google!', isError: false);
+        context.go(AppRoutes.home);
+      }
+    } catch (e) {
+      _showSnack('Google Sign-In failed: ${e.toString()}', isError: true);
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -110,20 +127,6 @@ class _SignupScreenState extends State<SignupScreen> {
                           ),
                         ),
                       ),
-                      //MAYBE REMOVE---------------------
-                      Positioned(
-                        top: 12,
-                        left: 8,
-                        child: IconButton(
-                          onPressed: () => context.go(AppRoutes.home),
-                          icon: Icon(
-                            Icons.arrow_back_ios_new_rounded,
-                            size: 22,
-                            color: Theme.of(context).colorScheme.tertiary,
-                          ),
-                        ),
-                      ),
-                      //----------------------------------
 
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 28),
@@ -214,7 +217,9 @@ class _SignupScreenState extends State<SignupScreen> {
                                 const SizedBox(width: 10),
 
                                 IconButton(
-                                  onPressed: () {},
+                                  onPressed: _isLoading
+                                      ? null
+                                      : _handleGoogleSignIn,
                                   icon: FaIcon(
                                     FontAwesomeIcons.google,
                                     size: 28,

@@ -12,7 +12,20 @@
           "package_name": "com.example.nutri_scan"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "224726214691-i5dsrcr3oplr1hbnvv6lrp8l119rannc.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.nutri_scan",
+            "certificate_hash": "8901b62e4721d7c7ce8cf992e90c3742b40daddf"
+          }
+        },
+        {
+          "client_id": "224726214691-e14sti02ekeg9250l75c632u29idqe2q.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDWUNfdE4eCEE96pqFhbg6D5OwsOF1_Ays"
@@ -20,7 +33,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "224726214691-e14sti02ekeg9250l75c632u29idqe2q.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "224726214691-5rj351ngts3kcdeouspgp88nh28nak2m.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.nutriscanApp"
+              }
+            }
+          ]
         }
       }
     },
@@ -31,7 +56,12 @@
           "package_name": "com.example.nutriscan_app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "224726214691-e14sti02ekeg9250l75c632u29idqe2q.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyDWUNfdE4eCEE96pqFhbg6D5OwsOF1_Ays"
@@ -39,7 +69,19 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "224726214691-e14sti02ekeg9250l75c632u29idqe2q.apps.googleusercontent.com",
+              "client_type": 3
+            },
+            {
+              "client_id": "224726214691-5rj351ngts3kcdeouspgp88nh28nak2m.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.example.nutriscanApp"
+              }
+            }
+          ]
         }
       }
     }
