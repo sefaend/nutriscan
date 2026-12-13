@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:nutri_scan/data/repositories/auth_repository.dart';
 import 'package:nutri_scan/data/repositories/user_repository.dart';
 import 'package:nutri_scan/features/profile/widgets/selection_sheet.dart';
@@ -14,7 +15,6 @@ class ProfileScreen extends ConsumerStatefulWidget {
 }
 
 class _ProfileScreenState extends ConsumerState<ProfileScreen> {
-  // products_A_layer.csv veri setindeki alerjenler
   final Map<String, String> _datasetAllergens = {
     'gluten': 'Gluten',
     'milk': 'Milk (Lactose)',
@@ -32,7 +32,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     'sulphur-dioxide-and-sulphites': 'Sulphites',
   };
 
-  // products_A_layer.csv veri setindeki beslenme tercihleri
   final Map<String, String> _datasetDietaryPreferences = {
     'vegan': 'Vegan',
     'vegetarian': 'Vegetarian',
@@ -55,39 +54,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       error: (err, stack) =>
           Scaffold(body: Center(child: Text('Auth Error: $err'))),
       data: (appUser) {
+        // Router zaten giriş yoksa /login'e yönlendiriyor; geçiş anında boş ekran yerine loading göster
         if (appUser == null) {
-          return Scaffold(
-            backgroundColor: const Color(0xFFF8F9FA),
-            body: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  const Text(
-                    'PROFILE SCREEN',
-                    style: TextStyle(
-                      color: Colors.black,
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Please sign in to view your profile.',
-                    style: TextStyle(color: Colors.grey, fontSize: 14),
-                  ),
-                  const SizedBox(height: 24),
-                  OutlinedButton(
-                    onPressed: () => context.push(AppRoutes.login),
-                    child: const Text('Login Test Button'),
-                  ),
-                  const SizedBox(height: 10),
-                  OutlinedButton(
-                    onPressed: () => context.push(AppRoutes.signup),
-                    child: const Text('Sign Up Test Button'),
-                  ),
-                ],
-              ),
-            ),
+          return const Scaffold(
+            backgroundColor: Color(0xFFF8F9FA),
+            body: Center(child: CircularProgressIndicator()),
           );
         }
 
@@ -354,6 +325,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 onTap: () async {
                   Navigator.of(sheetContext, rootNavigator: true).pop();
+                  try {
+                    await GoogleSignIn.instance.initialize();
+                    await GoogleSignIn.instance.signOut();
+                  } catch (_) {}
                   await ref.read(authRepositoryProvider).signOut();
                   if (context.mounted) context.go(AppRoutes.login);
                 },
