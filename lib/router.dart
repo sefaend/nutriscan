@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nutri_scan/features/app.dart';
@@ -24,9 +27,48 @@ class AppRoutes {
   static const String product = "/product/:barcode";
 }
 
+class GoRouterRefreshStream extends ChangeNotifier {
+  GoRouterRefreshStream(Stream<dynamic> stream) {
+    notifyListeners();
+    _subscription = stream.asBroadcastStream().listen((_) => notifyListeners());
+  }
+
+  late final StreamSubscription<dynamic> _subscription;
+
+  @override
+  void dispose() {
+    _subscription.cancel();
+    super.dispose();
+  }
+}
+
 final router = GoRouter(
   initialLocation: AppRoutes.home,
   navigatorKey: _rooterKey,
+  refreshListenable: GoRouterRefreshStream(
+    FirebaseAuth.instance.authStateChanges(),
+  ),
+  redirect: (context, state) {
+    final isLoggedIn = FirebaseAuth.instance.currentUser != null;
+    final loc = state.matchedLocation;
+
+    final isAuthRoute =
+        loc == AppRoutes.login ||
+        loc == AppRoutes.signup ||
+        loc == AppRoutes.forgotPassword;
+
+    // Giriş yapılmamışsa ve auth sayfalarından birinde değilse -> Login'e at
+    if (!isLoggedIn && !isAuthRoute) {
+      return AppRoutes.login;
+    }
+
+    // Giriş yapılmışsa ve hala Login/Signup ekranındaysa -> Home'a at
+    if (isLoggedIn && isAuthRoute) {
+      return AppRoutes.home;
+    }
+
+    return null;
+  },
   routes: [
     GoRoute(
       parentNavigatorKey: _rooterKey,
@@ -45,7 +87,6 @@ final router = GoRouter(
     GoRoute(
       parentNavigatorKey: _rooterKey,
       path: AppRoutes.product,
-      // Tam sayfa yerine şeffaf "pop-up" sayfa: arkadaki ekran görünür kalır.
       pageBuilder: (context, state) => CustomTransitionPage<void>(
         key: state.pageKey,
         opaque: false,
@@ -88,7 +129,6 @@ final router = GoRouter(
             ),
           ],
         ),
-
         StatefulShellBranch(
           routes: [
             GoRoute(
@@ -97,7 +137,6 @@ final router = GoRouter(
             ),
           ],
         ),
-
         StatefulShellBranch(
           routes: [
             GoRoute(
